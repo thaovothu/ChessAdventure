@@ -1,0 +1,31 @@
+# Unity cache and per-user settings
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Local builds and packaged copies of this project
+/[Bb]uild/
+/[Bb]uilds/
+/ChessAdventure-*.zip
+
+# IDE files generated for Unity
+/.vs/
+/.vscode/
+/.idea/
+/*.csproj
+/*.sln
+/*.slnx
+*.csproj.user
+*.suo
+
+# .NET output from the chess rule checks
+/Verification/bin/
+/Verification/obj/
+
+# OS-generated files
+.DS_Store
+Thumbs.db
