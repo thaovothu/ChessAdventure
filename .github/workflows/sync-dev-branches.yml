@@ -1,0 +1,47 @@
+name: Sync development branches
+
+on:
+  create:
+  push:
+    branches: [StreamingAssets, Dev-ShareClient, Dev-UI, Dev-Scene]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-development-branches
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      (github.event_name == 'push' && !github.event.deleted) ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'create' && github.event.ref_type == 'branch' &&
+       contains(fromJSON('["StreamingAssets","Dev-ShareClient","Dev-UI","Dev-Scene"]'), github.event.ref))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Merge each development branch into the next
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MERGE_ORDER: StreamingAssets Dev-ShareClient Dev-UI Dev-Scene
+        run: |
+          set -euo pipefail
+          branches=$(gh api --paginate "repos/$GITHUB_REPOSITORY/branches?per_page=100" --jq '.[].name')
+          read -ra chain <<< "$MERGE_ORDER"
+          for ((i = 1; i < ${#chain[@]}; i++)); do
+            source=${chain[i-1]}
+            target=${chain[i]}
+            if ! grep -Fxq -- "$source" <<< "$branches" || ! grep -Fxq -- "$target" <<< "$branches"; then
+              echo "Bỏ qua $source → $target vì thiếu nhánh trên GitHub."
+              continue
+            fi
+            echo "Đồng bộ $source → $target"
+            if ! gh api --method POST "repos/$GITHUB_REPOSITORY/merges" -f head="$source" -f base="$target" --silent; then
+              echo "::error::Merge $source → $target thất bại. Xem lỗi GitHub ở trên trước khi chạy lại."
+              exit 1
+            fi
+          done
